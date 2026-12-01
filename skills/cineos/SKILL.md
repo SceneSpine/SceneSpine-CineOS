@@ -5,7 +5,7 @@ display_name_en: SceneSpine CineOS
 description: 在本地制作和续做短剧，整理剧本、角色、场景、分镜、参考音色与成片，按需调用生图生视频和超分。
 description_zh: 用对话制作短剧，在本地导演板看分镜和审片。
 description_en: Make short films in your Agent with a local project and director board.
-version: 0.4.3
+version: 0.5.0
 author: 影脉科技（南京）有限公司
 ---
 
@@ -26,7 +26,7 @@ author: 影脉科技（南京）有限公司
 | 开工立项、规划全局、确定下一步 | [短剧五步总控](references/directing.md) | 立项规格询问、五步产物与交接门禁、建卡判据、省钱静态分流 |
 | 按题材定调性、节奏、光影与禁忌 | [十二类短剧题材](references/drama-genres.md) | 甜宠/悬疑/职场/仙侠/恐怖/史诗/心理/末世/喜剧/青春/家庭/热血 |
 | 拆小说成大纲、撰写或修改单集剧本 | [大纲与剧本规范](references/drama-script.md) | 两阶段大纲、集数换算、节拍密度、30 字红线、动机→行为、外化符号 |
-| 把剧本拆成分镜、排场次/实体/接点 | [分镜拆解与连贯](references/drama-storyboard.md) | 摄影单元、站位距离朝向、180° 轴线、增改镜头 `storyboard patch` |
+| 把剧本拆成分镜、排场次/实体/接点 | [分镜拆解与连贯](references/drama-storyboard.md) | 摄影单元、站位距离朝向、180° 轴线、场次空间登记与带人建立图、`storyboard patch` |
 | 写角色/场景/道具图、视频、音色提示词 | [生图视频音色提示词](references/drama-prompts.md) | 外观事实与禁用词、正反打两面、时序四位置、负向通道、六格音色 |
 | 写近景/特写表演与微表情 | [16 种情绪词典](references/drama-emotions.md) | 外放版 vs 内敛版标尺、16 情绪×动作位速查、倾听与反应规则 |
 | 画面含打斗/施法/追逐/调度/光影 | [进阶导演技法](references/drama-craft.md) | 按画面内容选运镜、禁用运镜、光四件套、过肩/高低差、动作调度 |
@@ -49,15 +49,15 @@ python scripts/cineos.py env check
 
 - **设置项目风格与默认约束**：用 `project style <project> --style-prefix "..." --image-style-prefix "..." --negative-prompt "..."`（也可在 `storyboard write` JSON 顶层直接传入）。
 - **分镜写入与自动化质检**：
-  - 全量写入用 `storyboard write`（支持 `characters`、`locations`、`props` 与 `scenes`）；单镜微调优先用 `storyboard patch <project> <shot_id> <patch.json>`。
-  - 写完分镜或提交付费生成前，运行 `storyboard audit <project>` 检查分段时序总和、台词覆盖、朝向词、否定句与实体缺图。
+  - 全量写入用 `storyboard write`（支持 `characters`、`locations`、`props` 与 `scenes` 及场次级 `staging`）；单镜微调优先用 `storyboard patch <project> <shot_id> <patch.json>`；单独更新场次空间调度用 `storyboard staging <project> --scene <scene_id> <staging.json>`，绑定带人建立图用 `asset bind-staging <project> --scene <scene_id> --view <view_id> --asset <asset_id>`。
+  - 写完分镜或提交付费生成前，运行 `storyboard audit <project>` 检查分段时序总和、台词覆盖、朝向词、否定句、实体缺图与多人场次空间建立图缺失。
 - **登记与采用资产**：
   - 外部/本地文件先 `asset add <project> <path> --kind <kind>` 再引用。
   - 给角色/场景/道具生图：`generation quote <project> image <character_id|location_id|prop_id> --request ...`，确认后 `asset adopt-entity <project> <character|location|prop> <entity_id> <asset_id>`。
   - 角色音色：`asset voice <project> <character_id> <asset_id>`；镜头视频采用：`asset adopt <project> <shot_id> <asset_id>`。
 - **自动注入护栏（`generation quote`）**：
   - `auto_inject` 默认开启：自动前置项目级 `style_prefix`（视频）或 `image_style_prefix`（图片）；视频自动附带防糊/防闪烁/防水印/防字幕/防 BGM 负向约束（含台词额外防烧入字幕，无台词防乱开口；若本镜确需画面文字或配乐，可在 request 中显式传 `"on_screen_text": true` 或 `"allow_bgm": true`；需关闭自动注入传 `"auto_inject": false`）。
-  - 携带角色音色参考生视频时，工具自动注入防复述试听样本的正负向保护，并自动汇集镜头关联角色定妆/音色、场景与道具首图（最多 16 项）。
+  - 携带角色音色参考生视频时，工具自动注入防复述试听样本的正负向保护，并自动汇集镜头关联角色定妆/音色、场次空间建立图（可用 `shot.staging_view` 指定机位或设为 `false` 关闭）、场景与道具首图（最多 16 项）。
 - **抽帧审片与只读导演板（严禁自造分镜 HTML）**：
   - 视频生成下载后先执行 `film frames <project> <asset_id>` 抽取代表帧（默认 4 帧），用读图能力逐帧核对后再决定采用或返修。
   - **展示剧本、分镜、资产或成片一律使用 CineOS 内置导演板，严禁自己手写简陋的 `分镜表.html` 替代**。

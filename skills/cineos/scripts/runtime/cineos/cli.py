@@ -94,6 +94,10 @@ def _storyboard_patch(args):
     return _project(args).patch_shot(args.shot, json.loads(_read(args.source)), expected_revision=args.revision)
 
 
+def _storyboard_staging(args):
+    return _project(args).set_scene_staging(args.scene, json.loads(_read(args.source)), expected_revision=args.revision)
+
+
 def _asset_add(args):
     return _project(args).add_asset(args.path, args.kind, args.label, target=args.target,
                                     source_asset_id=args.source_asset_id)
@@ -115,6 +119,17 @@ def _asset_adopt(args):
 def _asset_adopt_entity(args):
     return _project(args).adopt_entity_asset(args.entity_type, args.entity_id, args.asset,
                                              form_id=args.form, expected_revision=args.revision)
+
+
+def _asset_bind_staging(args):
+    return _project(args).bind_scene_staging_reference(
+        args.scene,
+        args.view,
+        args.asset,
+        label=args.label,
+        observation=args.observation,
+        expected_revision=args.revision,
+    )
 
 
 def _task_prepare(args):
@@ -168,6 +183,10 @@ def build_parser() -> argparse.ArgumentParser:
                          _storyboard_patch, revision=True)
     patch_cmd.add_argument("shot", help="Shot ID to update")
     patch_cmd.add_argument("source", help="JSON patch file, or - to read stdin")
+    staging_cmd = _command(storyboard, "staging", "Set or clear scene-level spatial staging",
+                           _storyboard_staging, revision=True)
+    staging_cmd.add_argument("--scene", required=True, help="Scene ID to configure")
+    staging_cmd.add_argument("source", help="JSON staging file (or null), or - to read stdin")
     _command(storyboard, "audit", "Run structural and continuity QA checks on the storyboard",
              lambda args: _project(args).audit_storyboard())
 
@@ -195,6 +214,13 @@ def build_parser() -> argparse.ArgumentParser:
     adopt_entity.add_argument("entity_id")
     adopt_entity.add_argument("asset")
     adopt_entity.add_argument("--form", help="Character form ID (defaults to default form)")
+    bind_staging = _command(asset, "bind-staging", "Bind an establishing reference image or video to a scene staging view",
+                            _asset_bind_staging, revision=True)
+    bind_staging.add_argument("--scene", required=True, help="Scene ID")
+    bind_staging.add_argument("--view", required=True, help="Staging view ID")
+    bind_staging.add_argument("--asset", required=True, help="Reference image or video asset ID")
+    bind_staging.add_argument("--label", help="Optional display label for the camera view")
+    bind_staging.add_argument("--observation", help="Optional visual inspection note for the bound reference")
 
     task = _group(commands, "task", "Persist and recover asynchronous tasks")
     prepare = _command(task, "prepare", "Record a generation request before submission", _task_prepare)

@@ -396,7 +396,18 @@
     return parts.join(" · ");
   }
 
-  function shotReferenceItems(shot) {
+  function resolveShotStagingView(scene, shot) {
+    const staging = scene?.staging;
+    if (!staging || shot?.staging_view === false) return null;
+    const views = Array.isArray(staging.views) ? staging.views : [];
+    if (!views.length) return null;
+    if (typeof shot?.staging_view === "string" && shot.staging_view) {
+      return views.find((row) => row.id === shot.staging_view) || null;
+    }
+    return views.find((row) => row.reference_asset_id) || null;
+  }
+
+  function shotReferenceItems(shot, scene) {
     const seenAssets = new Set();
     const ready = [];
     const pending = [];
@@ -433,6 +444,11 @@
       if (character.voice_asset_id) {
         pushAsset(character.voice_asset_id, `音色 · ${character.title}`);
       }
+    }
+
+    const activeStagingView = resolveShotStagingView(scene, shot);
+    if (activeStagingView?.reference_asset_id) {
+      pushAsset(activeStagingView.reference_asset_id, `空间建立图 · ${activeStagingView.label || activeStagingView.id}`);
     }
 
     if (shot.location_id) {
@@ -542,7 +558,7 @@
     const primary = primaryAsset(shot);
     const compare = state.compare ? assetById(state.compare) : null;
     const comparable = compare && primary && compare.id !== primary.id ? compare : null;
-    const refBundle = shotReferenceItems(shot);
+    const refBundle = shotReferenceItems(shot, scene);
     const relations = relationsFor(shot);
     const [statusLabel, statusTone] = statusForShot(shot);
 
@@ -592,7 +608,7 @@
       }
     }
 
-    const bodyKey = JSON.stringify([shot, scene.title, index, statusLabel, statusTone, tasks, relations, refBundle, primary?.id || null]);
+    const bodyKey = JSON.stringify([shot, scene.title, scene.staging || null, index, statusLabel, statusTone, tasks, relations, refBundle, primary?.id || null]);
     if (!force && bodyKey === keys.shotBody) return;
     keys.shotBody = bodyKey;
 
@@ -667,6 +683,57 @@
       return `<li><span class="status-dot status-dot--${tone}"></span><span class="task-main"><span class="task-title">${esc(ROLE_LABELS[task.role] || task.role || "生成")}${note}</span><span class="task-meta">${esc(formatTime(task.updated_at || task.created_at))}</span></span><span class="chip${CHIP_TONE[tone] ? ` chip--${CHIP_TONE[tone]}` : ""}">${esc(label)}</span></li>`;
     }).join("");
 
+    const staging = scene?.staging;
+    const hasStagingContent = Boolean(
+      staging && (
+        staging.layout
+        || staging.axis
+        || (staging.seats || []).length
+        || (staging.views || []).length
+      ),
+    );
+    let stagingCardHtml = "";
+    if (hasStagingContent) {
+      const charMap = new Map((project?.characters || []).map((item) => [item.id, item]));
+      const activeView = resolveShotStagingView(scene, shot);
+      const metaRows = [];
+      if (staging.layout) {
+        metaRows.push(`<div class="staging-meta-row"><span>空间布局</span><p>${esc(staging.layout)}</p></div>`);
+      }
+      if (staging.axis) {
+        metaRows.push(`<div class="staging-meta-row"><span>180° 轴线</span><p>${esc(staging.axis)}</p></div>`);
+      }
+      const seatChips = (staging.seats || []).map((seat) => {
+        const person = seat.character_id ? charMap.get(seat.character_id)?.title || seat.character_id : (seat.label || "空位");
+        return `<span class="staging-seat"><strong>${esc(seat.position)}</strong><span>${esc(person)}</span></span>`;
+      }).join("");
+      const viewCards = (staging.views || []).map((view) => {
+        const asset = view.reference_asset_id ? assetById(view.reference_asset_id) : null;
+        const isCurrent = Boolean(activeView && activeView.id === view.id);
+        const badge = isCurrent ? "当前共用机位" : "空间机位";
+        if (asset && (isMedia(asset) || isAudio(asset))) {
+          return `<button class="staging-view-card${isCurrent ? " is-active" : ""}" type="button" data-asset-jump="asset:${esc(asset.id)}">
+            <div class="staging-view-thumb">${thumbMarkup(asset)}<span class="staging-view-badge">${esc(badge)}</span></div>
+            <div class="staging-view-body"><strong>${esc(view.label || view.id)}</strong><span>${esc(view.observation || asset.label || "已绑定建立图")}</span></div>
+          </button>`;
+        }
+        return `<div class="staging-view-card staging-view-card--pending">
+          <div class="staging-view-thumb staging-view-thumb--pending"><span class="ref-pending-badge">待补带人建立图</span></div>
+          <div class="staging-view-body"><strong>${esc(view.label || view.id)}</strong><span>${esc(view.observation || "由 Agent 生成并执行 asset bind-staging 绑定")}</span></div>
+        </div>`;
+      }).join("");
+      const stagingCount = [];
+      if ((staging.seats || []).length) stagingCount.push(`${staging.seats.length} 个站位`);
+      if ((staging.views || []).length) stagingCount.push(`${staging.views.length} 个机位`);
+      const stagingSummary = shot.staging_view === false ? "本镜已停用建立图" : (stagingCount.join(" · ") || "空间基准");
+      stagingCardHtml = `<article class="card info-card">
+        <div class="card-head"><h2>场次空间调度与建立图</h2><span class="quiet">${esc(stagingSummary)}</span></div>
+        ${metaRows.length ? `<div class="staging-meta">${metaRows.join("")}</div>` : ""}
+        ${seatChips ? `<div class="staging-seats">${seatChips}</div>` : ""}
+        ${viewCards ? `<div class="staging-views">${viewCards}</div>` : ""}
+      </article>`;
+    }
+
     const bodyMount = $("#shotBodyMount");
     if (bodyMount) {
       bodyMount.innerHTML = `
@@ -679,6 +746,7 @@
             <p class="prompt-text">${esc(shot.prompt || "Agent 还没有写入分镜提示词。")}</p>
           </article>
           ${cameraNotesCards.length ? `<div class="${cameraNotesCards.length > 1 ? "info-grid" : ""}">${cameraNotesCards.join("")}</div>` : ""}
+          ${stagingCardHtml}
           <article class="card info-card">
             <div class="card-head"><h2>参考素材</h2><span class="quiet">${esc(refSummaryText)}</span></div>
             ${refCards ? `<div class="ref-grid">${refCards}</div>` : '<p class="quiet">本镜暂无参考素材。</p>'}

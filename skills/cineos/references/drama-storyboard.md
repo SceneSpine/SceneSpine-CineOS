@@ -36,3 +36,33 @@
   - 同一场相邻镜必须成对核对：**上一镜末段的站位、手持物、光位、朝向**，要与**下一镜第一段**完全咬合；没有移动时人物仍留在原锚点同一侧。
   - 若下一镜要接续动作，在上一镜末段明确写清切出瞬间的可辨末态。
   - 30° 原则：同主体连续两镜换机位角度变化应 ≥ 30°（或景别拉开两档），避免跳切（jump cut）。
+
+## 四、场次空间登记与带人建立图（多人同场 / 跨机位防穿帮）
+
+当同一场涉及 **3 人及以上同场**、圆桌/会议/饭局跨机位正反打、或容易发生站位左右漂移时，除写好文字提示词外，应在场次上显式登记 `scene.staging` 并绑定**带人建立图**作为同场共用空间参考（对应 SceneSpine Studio 的 `sceneStaging` 机制）：
+
+1. **写入场次空间基线（`storyboard write` 在 `scene` 内填 `staging`，或单独执行 `storyboard staging <project> --scene <scene_id> <staging.json>`）**：
+   ```json
+   {
+     "layout": "长桌东西向摆放，主位在北侧居中，落地窗在东侧，门口在西侧",
+     "axis": "摄影机始终在南侧半区，沈曼在画左，方哲在画中，林默在画右",
+     "seats": [
+       { "id": "seat_left", "position": "长桌左侧靠窗位", "character_id": "char_shenman" },
+       { "id": "seat_mid", "position": "长桌正中主位", "character_id": "char_fangzhe" },
+       { "id": "seat_right", "position": "长桌右侧近门位", "character_id": "char_linmo" },
+       { "id": "seat_empty", "position": "主位对面空席", "character_id": null, "label": "空位" }
+     ],
+     "views": [
+       { "id": "cam_wide", "label": "全桌正拍建立机位" },
+       { "id": "cam_ots_ab", "label": "方哲与林默过肩机位" }
+     ]
+   }
+   ```
+   - `position` 用门、窗、主位、通道等稳定地标描述；明确空位写 `"character_id": null`；无卡路人写 `"label": "同学 A"`。
+2. **先出「带人建立图」，读图核对站位后再绑定共用**：
+   - 先用全景提示词生成含人物相对站位与朝向的**带人建立图**（或从已过审建立帧截取），用读图能力逐人核对座次与朝向后，执行：
+     `python scripts/cineos.py asset bind-staging <project> --scene <scene_id> --view <view_id> --asset <asset_id> --label "全桌建立图" --observation "核对无误：沈曼左、方哲中、林默右"`
+3. **跨镜自动挂载与单镜覆盖（`shot.staging_view`）**：
+   - 只要本场绑定了空间建立图，`generation quote ... video` 会自动把该建立图与本镜关联角色定妆/音色/场景/道具参考图一并送入多模态生视频参考列表，导演板也会同步展示「场次空间调度与建立图」。
+   - 多机位场次可在单镜设置 `"staging_view": "cam_ots_ab"` 指定本镜共用的机位参考图；某个纯局部大特写不需要建立图时，可显式传 `"staging_view": false`。
+   - `storyboard audit` 会自动检测「≥ 3 人同场却未登记带人建立图（`MISSING_SCENE_STAGING`）」和「引用不存在机位（`INVALID_STAGING_VIEW`）」。

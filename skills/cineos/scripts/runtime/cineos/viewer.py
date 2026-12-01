@@ -63,11 +63,11 @@ def _preview_snapshot(project: Project) -> dict:
         **_fields(state, "project_id", "title", "revision", "stage", "updated_at", "script", "next_actions"),
         "scenes": [
             {
-                **_fields(scene, "id", "title"),
+                **_fields(scene, "id", "title", "staging"),
                 "shots": [
                     _fields(shot, "id", "title", "duration_seconds", "description", "prompt", "dialogue",
                             "camera", "notes", "version", "reference_asset_ids", "adopted_asset_id",
-                            "character_ids", "location_id", "prop_ids")
+                            "character_ids", "location_id", "prop_ids", "staging_view")
                     for shot in scene["shots"]
                 ],
             }

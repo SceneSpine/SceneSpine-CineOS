@@ -207,10 +207,14 @@ class Project:
             if isinstance(character, dict):
                 character.setdefault("description", "")
                 character.setdefault("forms", [])
+        for scene in state["scenes"]:
+            if isinstance(scene, dict):
+                scene.setdefault("staging", None)
         for shot in _shots(state):
             shot.setdefault("character_ids", [])
             shot.setdefault("location_id", None)
             shot.setdefault("prop_ids", [])
+            shot.setdefault("staging_view", None)
         return state
 
     @contextmanager
@@ -312,6 +316,10 @@ class Project:
             location_ids = {row["id"] for row in locations}
             prop_ids = {row["id"] for row in props}
             retired = set(state.get("retired_shot_ids", []))
+            previous_scenes = {
+                row["id"]: row for row in state["scenes"]
+                if isinstance(row, dict) and isinstance(row.get("id"), str)
+            }
             scenes, scene_ids, shot_ids = [], set(), set()
             for scene_data in storyboard["scenes"]:
                 if not isinstance(scene_data, dict) or not isinstance(scene_data.get("shots"), list):
@@ -320,10 +328,29 @@ class Project:
                 if scene_id in scene_ids:
                     raise ProjectError(f"Duplicate scene ID: {scene_id}")
                 scene_ids.add(scene_id)
-                scene = {"id": scene_id, "title": _text(scene_data.get("title"), "scene title"), "shots": []}
+                old_scene = previous_scenes.get(scene_id, {})
+                old_staging = old_scene.get("staging")
+                if "staging" in scene_data:
+                    staging = self._normalize_scene_staging(
+                        scene_data["staging"], assets, character_ids, old_staging=old_staging,
+                    )
+                elif old_staging is not None:
+                    staging = self._normalize_scene_staging(old_staging, assets, character_ids)
+                else:
+                    staging = None
+                staging_view_ids = {
+                    row["id"] for row in (staging or {}).get("views", []) if isinstance(row, dict)
+                }
+                scene = {
+                    "id": scene_id,
+                    "title": _text(scene_data.get("title"), "scene title"),
+                    "staging": staging,
+                    "shots": [],
+                }
                 for shot_data in scene_data["shots"]:
                     shot = self._normalize_shot(
                         shot_data, previous, assets, character_ids, location_ids, prop_ids,
+                        staging_view_ids=staging_view_ids,
                     )
                     if shot["id"] in shot_ids:
                         raise ProjectError(f"Duplicate shot ID: {shot['id']}")
@@ -369,6 +396,39 @@ class Project:
         orientation_tokens = ("画面左", "画面右", "面向", "背对", "朝向", "侧身", "视线", "过肩")
 
         shots = list(_shots(state))
+        for scene in state.get("scenes", []):
+            scene_id = scene.get("id", "")
+            scene_shots = scene.get("shots", [])
+            scene_chars = {char_id for shot in scene_shots for char_id in shot.get("character_ids", [])}
+            staging = scene.get("staging") if isinstance(scene.get("staging"), dict) else None
+            staging_views = [v for v in (staging or {}).get("views", []) if isinstance(v, dict)]
+            has_establishing = any(v.get("reference_asset_id") for v in staging_views)
+            if len(scene_chars) >= 3 and not has_establishing:
+                issue = {
+                    "severity": "P1",
+                    "scene_id": scene_id,
+                    "code": "MISSING_SCENE_STAGING",
+                    "message": (
+                        f"Scene {scene_id} involves {len(scene_chars)} characters; "
+                        "register scene.staging and bind an establishing reference view to prevent spatial drift."
+                    ),
+                }
+                if scene_shots:
+                    issue["shot_id"] = scene_shots[0]["id"]
+                issues.append(issue)
+
+            valid_views = {v.get("id") for v in staging_views}
+            for shot in scene_shots:
+                sv = shot.get("staging_view")
+                if isinstance(sv, str) and sv not in valid_views:
+                    issues.append({
+                        "severity": "P0",
+                        "scene_id": scene_id,
+                        "shot_id": shot["id"],
+                        "code": "INVALID_STAGING_VIEW",
+                        "message": f"Shot {shot['id']} references unknown staging view: {sv}.",
+                    })
+
         for shot in shots:
             shot_id = shot["id"]
             prompt = shot.get("prompt", "")
@@ -459,6 +519,86 @@ class Project:
         }
 
     @staticmethod
+    def _normalize_scene_staging(
+        staging: Any,
+        assets: dict,
+        character_ids: set[str],
+        old_staging: dict | None = None,
+    ) -> dict | None:
+        if staging is None:
+            return None
+        if not isinstance(staging, dict):
+            raise ProjectError("Scene staging must be an object")
+        layout = _optional_text(staging.get("layout", ""), "scene staging layout")
+        if len(layout) > 1000:
+            raise ProjectError("scene staging layout exceeds 1000 characters")
+        axis = _optional_text(staging.get("axis", ""), "scene staging axis")
+        if len(axis) > 1000:
+            raise ProjectError("scene staging axis exceeds 1000 characters")
+
+        seats_raw = staging.get("seats", [])
+        if not isinstance(seats_raw, list):
+            raise ProjectError("scene staging seats must be an array")
+        seats = []
+        seen_seats: set[str] = set()
+        for row in seats_raw:
+            if not isinstance(row, dict):
+                raise ProjectError("Each staging seat must be an object")
+            seat_id = _identifier(row.get("id", _id("seat")), "seat ID")
+            if seat_id in seen_seats:
+                raise ProjectError(f"Duplicate seat ID: {seat_id}")
+            seen_seats.add(seat_id)
+            position = _text(row.get("position"), "seat position")
+            char_id = row.get("character_id")
+            if char_id is not None:
+                if not isinstance(char_id, str) or char_id not in character_ids:
+                    raise ProjectError(f"Staging seat {seat_id} references unknown character: {char_id}")
+            label = _optional_text(row.get("label", ""), "seat label")
+            seats.append({
+                "id": seat_id,
+                "position": position,
+                "character_id": char_id,
+                "label": label,
+            })
+
+        views_raw = staging.get("views", [])
+        if not isinstance(views_raw, list):
+            raise ProjectError("scene staging views must be an array")
+        old_views = {
+            row["id"]: row for row in (old_staging or {}).get("views", [])
+            if isinstance(row, dict) and isinstance(row.get("id"), str)
+        }
+        views = []
+        seen_views: set[str] = set()
+        for row in views_raw:
+            if not isinstance(row, dict):
+                raise ProjectError("Each staging view must be an object")
+            view_id = _identifier(row.get("id", _id("view")), "staging view ID")
+            if view_id in seen_views:
+                raise ProjectError(f"Duplicate staging view ID: {view_id}")
+            seen_views.add(view_id)
+            old_view = old_views.get(view_id, {})
+            label = _text(row.get("label", view_id), "staging view label")
+            ref_id = row["reference_asset_id"] if "reference_asset_id" in row else old_view.get("reference_asset_id")
+            if ref_id is not None:
+                if not isinstance(ref_id, str) or ref_id not in assets or assets[ref_id]["kind"] not in {"image", "video"}:
+                    raise ProjectError(f"Staging view {view_id} has an invalid reference asset: {ref_id}")
+            observation = _optional_text(row.get("observation", old_view.get("observation", "")), "staging view observation")
+            views.append({
+                "id": view_id,
+                "label": label,
+                "reference_asset_id": ref_id,
+                "observation": observation,
+            })
+
+        return {
+            "layout": layout,
+            "axis": axis,
+            "seats": seats,
+            "views": views,
+        }
+
+    @staticmethod
     def _normalize_shot(
         shot_data: dict,
         previous: dict,
@@ -466,6 +606,8 @@ class Project:
         character_ids: set[str],
         location_ids: set[str],
         prop_ids: set[str],
+        *,
+        staging_view_ids: set[str] | None = None,
     ) -> dict:
         if not isinstance(shot_data, dict):
             raise ProjectError("Each shot must be an object")
@@ -502,6 +644,15 @@ class Project:
         unknown = [value for value in shot_props if value not in prop_ids]
         if unknown:
             raise ProjectError(f"Shot {shot_id} references unknown props: {', '.join(unknown)}")
+        staging_view = shot_data.get("staging_view", old.get("staging_view"))
+        if staging_view is True:
+            raise ProjectError(f"Shot {shot_id} staging_view must be a view ID string, false, or null")
+        if staging_view is not None and not isinstance(staging_view, bool):
+            if not isinstance(staging_view, str) or not staging_view.strip():
+                raise ProjectError(f"Shot {shot_id} staging_view must be a view ID string, false, or null")
+            staging_view = staging_view.strip()
+            if staging_view_ids and staging_view not in staging_view_ids:
+                raise ProjectError(f"Shot {shot_id} references unknown staging view: {staging_view}")
         shot = {
             "id": shot_id,
             "title": _text(shot_data.get("title", shot_id), "shot title"),
@@ -511,6 +662,7 @@ class Project:
             "character_ids": shot_characters,
             "location_id": location_id,
             "prop_ids": shot_props,
+            "staging_view": staging_view,
         }
         for name in ("description", "dialogue", "camera", "notes"):
             if name in shot_data:
@@ -735,6 +887,7 @@ class Project:
         allowed = {
             "id", "title", "prompt", "duration_seconds", "description", "dialogue",
             "camera", "notes", "reference_asset_ids", "character_ids", "location_id", "prop_ids",
+            "staging_view",
         }
         unknown = set(patch) - allowed
         if unknown:
@@ -759,11 +912,68 @@ class Project:
             character_ids = {row["id"] for row in state["characters"]}
             location_ids = {row["id"] for row in state.get("locations", [])}
             prop_ids = {row["id"] for row in state.get("props", [])}
+            staging = target_scene.get("staging") if isinstance(target_scene.get("staging"), dict) else None
+            staging_view_ids = {
+                row["id"] for row in (staging or {}).get("views", []) if isinstance(row, dict)
+            }
             updated = self._normalize_shot(
                 merged, {shot_id: existing}, assets, character_ids, location_ids, prop_ids,
+                staging_view_ids=staging_view_ids,
             )
             target_scene["shots"][target_index] = updated
             return dict(updated)
+
+    def set_scene_staging(
+        self, scene_id: str, staging: dict | None, *, expected_revision: int | None = None,
+    ) -> dict:
+        with self._change(expected_revision) as state:
+            scene = _by_id(state["scenes"], scene_id, "scene")
+            assets = {asset["id"]: asset for asset in state["assets"]}
+            character_ids = {row["id"] for row in state["characters"]}
+            normalized = self._normalize_scene_staging(
+                staging, assets, character_ids, old_staging=scene.get("staging"),
+            )
+            scene["staging"] = normalized
+            return {"scene_id": scene["id"], "staging": normalized}
+
+    def bind_scene_staging_reference(
+        self,
+        scene_id: str,
+        view_id: str,
+        asset_id: str,
+        *,
+        label: str | None = None,
+        observation: str | None = None,
+        expected_revision: int | None = None,
+    ) -> dict:
+        view_id = _identifier(view_id, "staging view ID")
+        self.resolve_asset(asset_id, verify_hash=True)
+        with self._change(expected_revision) as state:
+            scene = _by_id(state["scenes"], scene_id, "scene")
+            asset = _by_id(state["assets"], asset_id, "asset")
+            if asset["kind"] not in {"image", "video"}:
+                raise ProjectError("Scene staging reference must be an image or video asset")
+            staging = scene.get("staging")
+            if not isinstance(staging, dict):
+                staging = {"layout": "", "axis": "", "seats": [], "views": []}
+                scene["staging"] = staging
+            views = staging.setdefault("views", [])
+            existing = next((row for row in views if isinstance(row, dict) and row.get("id") == view_id), None)
+            if existing is None:
+                existing = {
+                    "id": view_id,
+                    "label": _text(label, "staging view label") if label else view_id,
+                    "reference_asset_id": asset_id,
+                    "observation": _optional_text(observation, "staging view observation") if observation is not None else "",
+                }
+                views.append(existing)
+            else:
+                existing["reference_asset_id"] = asset_id
+                if label is not None:
+                    existing["label"] = _text(label, "staging view label")
+                if observation is not None:
+                    existing["observation"] = _optional_text(observation, "staging view observation")
+            return {"scene_id": scene["id"], "staging": dict(staging)}
 
     def adopt_entity_asset(self, entity_type: str, entity_id: str, asset_id: str, *,
                            form_id: str | None = None, expected_revision: int | None = None) -> dict:
@@ -827,6 +1037,21 @@ class Project:
                 elif form.get("reference_asset_ids"):
                     add(form["reference_asset_ids"][0])
             add(character.get("voice_asset_id"))
+        parent_scene = next(
+            (scene for scene in state.get("scenes", []) if any(s.get("id") == shot.get("id") for s in scene.get("shots", []))),
+            None,
+        )
+        staging = parent_scene.get("staging") if isinstance(parent_scene, dict) else None
+        staging_view = shot.get("staging_view")
+        if staging_view is not False and isinstance(staging, dict):
+            views = [row for row in staging.get("views", []) if isinstance(row, dict)]
+            chosen = (
+                next((row for row in views if row.get("id") == staging_view), None)
+                if isinstance(staging_view, str)
+                else next((row for row in views if row.get("reference_asset_id")), None)
+            )
+            if chosen and chosen.get("reference_asset_id"):
+                add(chosen["reference_asset_id"])
         location = locations.get(shot.get("location_id")) if shot.get("location_id") else None
         if location and location.get("reference_asset_ids"):
             add(location["reference_asset_ids"][0])

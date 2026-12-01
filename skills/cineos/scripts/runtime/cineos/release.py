@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 
-VERSION = "0.4.3"
+VERSION = "0.5.0"
 PLATFORM = "https://scenespine.cn/skills/cineos"
 PACKAGES = {"workbuddy": "cineos-workbuddy.zip", "plugins": "cineos-plugins.zip"}
 
