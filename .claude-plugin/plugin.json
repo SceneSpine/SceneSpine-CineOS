@@ -1,0 +1,8 @@
+{
+  "name": "cineos",
+  "version": "0.4.3",
+  "description": "SceneSpine local-first film production workflows.",
+  "author": {
+    "name": "SceneSpine"
+  }
+}

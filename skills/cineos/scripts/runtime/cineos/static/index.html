@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CineOS 导演板</title>
+  <link rel="stylesheet" href="board.css">
+  <script defer src="board.js"></script>
+</head>
+<body>
+<svg class="sprite" width="0" height="0" aria-hidden="true">
+  <symbol id="i-board" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>
+  <symbol id="i-script" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M15 3v4h4M8 11h8M8 15h8M8 19h5"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v5M16 4v5M8 15h8"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M6 6v12"/><path d="m18 6-9 6 9 6V6Z"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M18 6v12"/><path d="m6 6 9 6-9 6V6Z"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="m12 3 9 17H3L12 3Z"/><path d="M12 9v5M12 17h.01"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h14v4"/><path d="M3 7v10a2 2 0 0 0 2 2h14V9H5a2 2 0 0 1-2-2Z"/><circle cx="16" cy="14" r="1"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2 5"/><path d="M20 4v7h-7"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5L5 20"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="m21 8-4 3 4 3V8Z"/></symbol>
+  <symbol id="i-audio" viewBox="0 0 24 24"><path d="M4 9v6M8 6v12M12 4v16M16 7v10M20 10v4"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3 1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8L12 3Z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></symbol>
+  <symbol id="i-films" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M17 9h4M3 15h4M17 15h4"/></symbol>
+</svg>
+<div class="shell">
+  <div class="sticky-head">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img class="brand-logo" src="brand.png" alt="">
+        <span class="brand-word">SceneSpine</span>
+        <span class="brand-product">CineOS</span>
+      </div>
+      <div class="project">
+        <span class="project-name" id="projectName">正在读取本地项目</span>
+        <span class="stage-chip" id="stageChip" hidden><span class="dot dot--blue"></span><span id="stageLabel"></span></span>
+      </div>
+      <div class="top-actions">
+        <span class="readonly-chip"><svg class="icon icon--sm"><use href="#i-lock"/></svg>只读预览</span>
+        <span class="sync-chip"><span class="dot dot--green" id="connectionDot"></span><span id="connection" role="status">正在读取本地项目</span></span>
+        <div class="balance" id="accountChip" aria-live="polite"><span class="balance-icon"><svg class="icon"><use href="#i-wallet"/></svg></span><div class="balance-copy"><span class="balance-label">影脉账号</span><span class="balance-value balance-value--muted">读取中…</span></div></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="tabsbar">
+    <div class="tabsbar-inner">
+      <div class="tabs" role="tablist" aria-label="CineOS 视图">
+        <button class="tab" type="button" role="tab" data-tab="script" aria-selected="false"><svg class="icon"><use href="#i-script"/></svg>剧本<span class="tab-count" id="countScript">—</span></button>
+        <button class="tab" type="button" role="tab" data-tab="board" aria-selected="true"><svg class="icon"><use href="#i-board"/></svg>导演板<span class="tab-count" id="countShots">—</span></button>
+        <button class="tab" type="button" role="tab" data-tab="assets" aria-selected="false"><svg class="icon"><use href="#i-grid"/></svg>资产<span class="tab-count" id="countAssets">—</span></button>
+        <button class="tab" type="button" role="tab" data-tab="films" aria-selected="false"><svg class="icon"><use href="#i-film"/></svg>成片<span class="tab-count" id="countFilms">—</span></button>
+      </div>
+      <div class="tab-context" id="tabContext">只读模式 · 所有修改请在 Agent 对话中完成</div>
+    </div>
+  </div>
+  </div>
+
+  <main class="main">
+    <section id="view-script" class="view" aria-label="剧本" hidden>
+      <div class="script-layout" id="scriptLayout">
+        <aside class="tree-column">
+          <div class="tree-panel card">
+            <div class="panel-head">
+              <div><h2>场次目录</h2><p id="scriptSummary">正在读取…</p></div>
+            </div>
+            <div class="tree" id="scriptOutline"><p class="empty-state">暂无场次目录。</p></div>
+          </div>
+        </aside>
+        <section class="script-main" id="scriptMain" aria-label="剧本正文">
+          <div class="card empty-state-card"><p>正在读取剧本…</p></div>
+        </section>
+      </div>
+    </section>
+
+    <section id="view-board" class="view" aria-label="导演板">
+      <div class="board-grid">
+        <aside class="tree-column">
+          <div class="tree-panel card">
+            <div class="panel-head">
+              <div><h2>场次 / 分镜</h2><p id="treeSummary">正在读取…</p></div>
+              <button class="icon-btn" id="treeFilterToggle" type="button" aria-label="展开或收起筛选" aria-expanded="true"><svg class="icon icon--sm"><use href="#i-filter"/></svg></button>
+            </div>
+            <div class="filter-chips" id="filterChips" role="group" aria-label="按状态筛选">
+              <button class="filter-chip" type="button" data-filter="all" aria-pressed="true">全部</button>
+              <button class="filter-chip" type="button" data-filter="active" aria-pressed="false">进行中</button>
+              <button class="filter-chip" type="button" data-filter="wait" aria-pressed="false">待生成</button>
+              <button class="filter-chip" type="button" data-filter="review" aria-pressed="false">待审</button>
+              <button class="filter-chip" type="button" data-filter="adopted" aria-pressed="false">已采用</button>
+              <button class="filter-chip" type="button" data-filter="failed" aria-pressed="false">失败</button>
+            </div>
+            <div class="tree" id="tree"><p class="empty-state">正在读取本地项目…</p></div>
+          </div>
+        </aside>
+        <section class="detail" id="shotDetail" aria-label="当前镜头">
+          <div class="card empty-state-card"><p>正在读取镜头…</p></div>
+        </section>
+      </div>
+    </section>
+
+    <section id="view-assets" class="view" aria-label="资产" hidden>
+      <div class="assets-layout">
+        <aside class="asset-rail card" aria-label="资产分类">
+          <div class="rail-head"><h2>资产</h2><span id="assetTotal">—</span></div>
+          <button class="rail-row is-active" type="button" data-cat="all"><svg class="icon icon--sm"><use href="#i-grid"/></svg>全部视图<span class="count" data-count="all">—</span></button>
+          <div class="rail-section">实体资产</div>
+          <button class="rail-row" type="button" data-cat="character"><svg class="icon icon--sm"><use href="#i-user"/></svg>角色<span class="count" data-count="character">—</span></button>
+          <button class="rail-row" type="button" data-cat="location"><svg class="icon icon--sm"><use href="#i-pin"/></svg>场景<span class="count" data-count="location">—</span></button>
+          <button class="rail-row" type="button" data-cat="prop"><svg class="icon icon--sm"><use href="#i-box"/></svg>道具<span class="count" data-count="prop">—</span></button>
+          <div class="rail-section">项目文件</div>
+          <button class="rail-row" type="button" data-cat="film"><svg class="icon icon--sm"><use href="#i-film"/></svg>成片<span class="count" data-count="film">—</span></button>
+          <button class="rail-row" type="button" data-cat="reference"><svg class="icon icon--sm"><use href="#i-image"/></svg>参考素材<span class="count" data-count="reference">—</span></button>
+          <button class="rail-row" type="button" data-cat="audio"><svg class="icon icon--sm"><use href="#i-audio"/></svg>音频<span class="count" data-count="audio">—</span></button>
+          <button class="rail-row" type="button" data-cat="misc"><svg class="icon icon--sm"><use href="#i-folder"/></svg>未归类<span class="count" data-count="misc">—</span></button>
+        </aside>
+
+        <section class="asset-main" aria-label="资产列表">
+          <div class="asset-toolbar card">
+            <div class="kind-chips" role="group" aria-label="按形态筛选">
+              <button class="kind-chip" type="button" data-kind="all" aria-pressed="true">全部</button>
+              <button class="kind-chip" type="button" data-kind="image" aria-pressed="false">图片</button>
+              <button class="kind-chip" type="button" data-kind="video" aria-pressed="false">视频</button>
+              <button class="kind-chip" type="button" data-kind="audio" aria-pressed="false">音频</button>
+            </div>
+            <label class="search"><svg class="icon icon--sm"><use href="#i-search"/></svg><input id="assetSearch" type="search" placeholder="搜索角色、场景或道具" aria-label="搜索资产"></label>
+          </div>
+          <div class="asset-grid" id="assetGrid"><p class="empty-state">正在读取资产…</p></div>
+        </section>
+
+        <aside class="asset-detail card" id="assetDetail" aria-label="资产详情"><p class="empty-state">正在读取资产详情…</p></aside>
+      </div>
+    </section>
+
+    <section id="view-films" class="view" aria-label="成片" hidden>
+      <section class="timeline-preview card" id="timelinePreview" aria-label="时间线连播"></section>
+      <div class="films-head"><div><h1>导出成片</h1><p>已导出并登记到本地项目的粗剪与正式成片 MP4。</p></div><span class="chip" id="filmCount"><svg class="icon icon--sm"><use href="#i-film"/></svg>—</span></div>
+      <div class="film-grid" id="filmGrid"><p class="empty-state">正在读取成片…</p></div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="modal-backdrop" id="connectModal" hidden>
+  <div class="modal card" role="dialog" aria-modal="true" aria-labelledby="connectModalTitle">
+    <div class="modal-head">
+      <div>
+        <h2 id="connectModalTitle">连接影脉账号（配置 API Key）</h2>
+        <p class="modal-sub">本地导演板只读展示，生成图片 / 视频 / 音色 / 超分时需要影脉 API Key。</p>
+      </div>
+      <button class="icon-btn" type="button" data-close-modal="connectModal" aria-label="关闭"><svg class="icon icon--sm"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="modal-steps">
+      <div class="modal-step">
+        <div class="step-badge">1</div>
+        <div class="step-body">
+          <h3>在影脉平台生成 API Key</h3>
+          <p>登录影脉账号，新建 API Key 并勾选需要使用的能力权限（生图 / 生视频 / 音色 / 超分），然后复制密钥。</p>
+          <a class="btn btn--ghost btn--sm" id="connectKeyLink" href="https://scenespine.cn/account/api-keys" target="_blank" rel="noreferrer"><svg class="icon icon--sm"><use href="#i-external"/></svg>前往生成 API Key</a>
+        </div>
+      </div>
+      <div class="modal-step">
+        <div class="step-badge">2</div>
+        <div class="step-body">
+          <h3>填入本机配置（二选一）</h3>
+          <p><strong>方式 A（推荐）：</strong>直接粘贴到下方保存到本机 <code>~/.config/scenespine/api_key</code>（仅存本机，不经过对话）：</p>
+          <form class="key-form" id="connectKeyForm">
+            <input class="key-input" id="connectKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴影脉 API Key（sk-...）" aria-label="影脉 API Key">
+            <button class="btn btn--primary btn--sm" id="connectKeySubmit" type="submit">保存到本机</button>
+          </form>
+          <p class="modal-status" id="connectModalStatus" role="status" hidden></p>
+          <p class="modal-alt"><strong>方式 B：</strong>也可以复制下方指令发给 Agent，让 Agent 帮你在本机安装媒体 Skill 并配置 Key：</p>
+          <button class="btn btn--soft btn--sm" type="button" id="copyConnectAgentBtn"><svg class="icon icon--sm"><use href="#i-copy"/></svg>复制给 Agent 的配置指令</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="copyFallbackModal" hidden>
+  <div class="modal card" role="dialog" aria-modal="true" aria-labelledby="copyFallbackTitle">
+    <div class="modal-head">
+      <div>
+        <h2 id="copyFallbackTitle">手动复制文本</h2>
+        <p class="modal-sub" id="copyFallbackDesc">当前预览环境限制了自动剪贴板写入，请按 Cmd+C / Ctrl+C 复制下方内容：</p>
+      </div>
+      <button class="icon-btn" type="button" data-close-modal="copyFallbackModal" aria-label="关闭"><svg class="icon icon--sm"><use href="#i-x"/></svg></button>
+    </div>
+    <textarea class="copy-fallback-box" id="copyFallbackInput" readonly rows="4"></textarea>
+    <div class="modal-foot">
+      <button class="btn btn--primary btn--sm" type="button" data-close-modal="copyFallbackModal">完成</button>
+    </div>
+  </div>
+</div>
+</body>
+</html>
