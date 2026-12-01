@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CineOS 导演板</title>
+  <link rel="stylesheet" href="board.css">
+  <script defer src="board.js"></script>
+</head>
+<body>
+  <header class="page-header">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span>SceneSpine CineOS</div>
+    <span class="connection" id="connection" role="status">正在读取本地项目</span>
+  </header>
+  <main>
+    <section class="project-header" aria-labelledby="project-title">
+      <div>
+        <p class="project-label">导演板</p>
+        <h1 id="project-title">正在加载</h1>
+      </div>
+      <p id="project-summary" class="project-summary"></p>
+    </section>
+    <div class="board-layout">
+      <nav class="shot-nav" aria-labelledby="shots-title">
+        <header class="panel-header">
+          <h2 id="shots-title">场次与分镜</h2>
+        </header>
+        <div id="shot-list"></div>
+      </nav>
+      <section class="shot-panel" id="shot-detail" aria-label="镜头详情"></section>
+    </div>
+    <section class="exports" id="characters" hidden aria-labelledby="characters-title">
+      <header class="panel-header"><h2 id="characters-title">角色音色</h2></header>
+      <div id="character-list"></div>
+    </section>
+    <section class="exports" id="exports" hidden aria-labelledby="exports-title">
+      <header class="panel-header"><h2 id="exports-title">成片</h2></header>
+      <div id="export-list"></div>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="从影脉下载 CineOS，用 WorkBuddy、Codex 或 Claude Code 制作短剧。">
+  <title>SceneSpine CineOS｜影脉影视引擎</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #0c111a; color: #edf3ff; }
+    body { margin: 0; }
+    main { max-width: 62rem; margin: auto; padding: clamp(2rem, 8vw, 6rem) clamp(1.2rem, 5vw, 4rem); }
+    header { border-bottom: 1px solid #283448; padding-bottom: 2.5rem; }
+    .brand { color: #9fbfff; font-weight: 700; }
+    h1 { margin: .5rem 0; font-size: clamp(3rem, 10vw, 6.75rem); line-height: 1.07; letter-spacing: -.07em; }
+    .subtitle { max-width: 35rem; color: #b6c1d4; font-size: 1.05rem; line-height: 1.8; }
+    section { padding: 1.75rem 0; border-bottom: 1px solid #283448; }
+    h2 { margin: 0 0 .75rem; font-size: 1.25rem; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 1rem; background: #161f2e; border-radius: .6rem; }
+    .links { display: flex; flex-wrap: wrap; gap: .75rem; }
+    a { color: #a9c8ff; }
+    .button { display: inline-block; padding: .7rem 1rem; border-radius: .45rem; border: 1px solid #5774a5; text-decoration: none; }
+    .button:first-child { background: #a9c8ff; color: #10192a; font-weight: 650; }
+    button { font: inherit; padding: .58rem .8rem; background: #192e4a; color: inherit; border: 1px solid #5774a5; border-radius: .45rem; cursor: pointer; }
+    :focus-visible { outline: 3px solid #a9c8ff; outline-offset: 3px; }
+    footer, .hint { color: #bdc8da; font-size: .93rem; line-height: 1.7; }
+    footer { padding-top: 1.3rem; }
+  </style>
+  <script defer src="./release.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <a class="brand" href="https://scenespine.cn/">SceneSpine 影脉</a>
+      <h1>CineOS</h1>
+      <p class="subtitle">给你的 Agent 装上一套短剧片厂。用对话写剧本、排分镜和制作短剧，在本机导演板上审片。</p>
+    </header>
+    <section aria-labelledby="agent-heading">
+      <h2 id="agent-heading">让 Agent 安装</h2>
+      <pre id="install-prompt">帮我安装 SceneSpine CineOS：https://scenespine.cn/skills/cineos/install.md</pre>
+      <button type="button" id="copy">复制安装指令</button>
+      <span id="copy-status" role="status"></span>
+    </section>
+    <section aria-labelledby="package-heading">
+      <h2 id="package-heading">下载安装包</h2>
+      <div class="links">
+        <a class="button" id="workbuddy" href="./install.md">WorkBuddy 技能包</a>
+        <a class="button" id="plugins" href="./install.md">Codex / Claude Code 插件包</a>
+        <a class="button" href="./install.md">安装说明</a>
+      </div>
+      <p class="hint" id="release-status" role="status">正在读取平台版本。</p>
+    </section>
+    <footer>项目保存在本机。首次使用影脉生成服务时，再按需连接账号。</footer>
+  </main>
+</body>
+</html>
